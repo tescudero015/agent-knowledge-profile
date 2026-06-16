@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Knowledge Profile - Salesforce</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .sidebar-header h1 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header .company-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #00a1e0;
+            margin-top: 8px;
+        }
+
+        .sidebar-info {
+            padding: 16px 20px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+
+        .sidebar-info.edit-mode-active {
+            background: #fffbeb;
+            border-bottom-color: #f59e0b;
+            color: #92400e;
+        }
+
+        .nav-section {
+            padding: 8px 0;
+        }
+
+        .nav-section-title {
+            padding: 8px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-item {
+            padding: 10px 20px;
+            font-size: 14px;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-item:hover {
+            background: #f9fafb;
+            color: #00a1e0;
+        }
+
+        .nav-item.active {
+            background: #eff6ff;
+            color: #00a1e0;
+            border-left-color: #00a1e0;
+            font-weight: 500;
+        }
+
+        .nav-item .icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px 60px;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .content-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 24px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .content-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: #f9fafb;
+            border-color: #9ca3af;
+        }
+
+        .btn-primary {
+            background: #00a1e0;
+            color: white;
+            border-color: #00a1e0;
+        }
+
+        .btn-primary:hover {
+            background: #0087c1;
+            border-color: #0087c1;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            border-color: #059669;
+        }
+
+        .btn.hidden {
+            display: none;
+        }
+
+        /* Editable Content Area - Clean Markdown Style */
+        #editableContent {
+            outline: none;
+            min-height: 500px;
+            font-size: 15px;
+            line-height: 1.7;
+            color: #374151;
+        }
+
+        body.edit-mode #editableContent {
+            padding: 8px;
+            margin: -8px;
+            border-radius: 4px;
+            border: 2px dashed #d1d5db;
+        }
+
+        body.edit-mode #editableContent:focus {
+            border-color: #00a1e0;
+            background: #fffef7;
+        }
+
+        /* Markdown-style formatting */
+        #editableContent h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 48px;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        #editableContent h2:first-child {
+            margin-top: 0;
+        }
+
+        #editableContent h3 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            margin-top: 32px;
+            margin-bottom: 12px;
+        }
+
+        #editableContent h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #374151;
+            margin-top: 24px;
+            margin-bottom: 8px;
+        }
+
+        #editableContent p {
+            margin-bottom: 16px;
+            line-height: 1.7;
+        }
+
+        #editableContent strong {
+            color: #111827;
+            font-weight: 600;
+        }
+
+        #editableContent ul, #editableContent ol {
+            margin: 16px 0;
+            padding-left: 28px;
+        }
+
+        #editableContent li {
+            margin-bottom: 8px;
+            line-height: 1.7;
+        }
+
+        #editableContent blockquote {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 16px 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        #editableContent blockquote p {
+            color: #92400e;
+            margin: 0;
+        }
+
+        #editableContent hr {
+            border: none;
+            border-top: 1px solid #e5e7eb;
+            margin: 32px 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 240px;
+            }
+
+            .main-content {
+                padding: 32px 40px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                padding: 24px 20px;
+            }
+        }
+
+        /* Edit Mode Indicators */
+        body.edit-mode #editableContent {
+            cursor: text;
+        }
+
+        /* Toolbar */
+        .edit-toolbar {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 8px;
+            padding: 16px 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 1000;
+            max-width: 320px;
+        }
+
+        body.edit-mode .edit-toolbar {
+            display: flex;
+        }
+
+        .toolbar-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+
+        .toolbar-tip {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+
+        .toolbar-shortcuts {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        /* Empty state placeholder */
+        #editableContent:empty:before {
+            content: "Click Edit to start typing...";
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        body.edit-mode #editableContent:empty:before {
+            content: "Start typing here... Use ## for main headers";
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>Agent Knowledge</h1>
+                <div class="company-name">Salesforce</div>
+            </div>
+
+            <div class="sidebar-info" id="sidebarInfo">
+                💡 Click <strong>Edit</strong> to modify content. Type <strong>## Header Name</strong> to create new sections that appear in navigation.
+            </div>
+
+            <nav id="navigationMenu">
+                <!-- Navigation will be dynamically generated -->
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-header">
+                <h1>Agent Knowledge Profile</h1>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="editBtn" onclick="toggleEditMode()">
+                        <span>✏️</span>
+                        Edit
+                    </button>
+                    <button class="btn btn-success hidden" id="saveBtn" onclick="saveChanges()">
+                        <span>💾</span>
+                        Save Changes
+                    </button>
+                    <button class="btn hidden" id="cancelBtn" onclick="cancelEdit()">
+                        <span>✕</span>
+                        Cancel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fully Editable Content Area - Clean Markdown Style -->
+            <div id="editableContent" contenteditable="false">
+<h2>🏢 Company Overview</h2>
+
+<p><strong>Salesforce</strong> is the world's #1 AI CRM, helping companies connect with their customers in entirely new ways through trusted AI, data, and CRM applications. Founded in 1999, Salesforce pioneered cloud-based software and now serves over 150,000 companies worldwide across every industry.</p>
+
+<h3>Core Value Proposition</h3>
+
+<blockquote>
+<p><strong>"We bring companies and customers together."</strong></p>
+</blockquote>
+
+<p>Salesforce helps businesses grow relationships with customers through our Customer 360 platform - an integrated CRM that connects marketing, sales, service, commerce, and IT teams with a single, shared view of customer information. With Einstein AI built into every application, teams can work smarter, automate processes, and deliver personalized experiences at scale.</p>
+
+<h2>🏆 Key Achievements</h2>
+
+<ul>
+<li><strong>Global Leader:</strong> #1 CRM platform for 10+ consecutive years (Gartner, IDC)</li>
+<li><strong>Scale:</strong> 150,000+ customers including 90% of Fortune 500</li>
+<li><strong>Revenue:</strong> $34.9B FY24, 23,800+ employees globally</li>
+<li><strong>Innovation:</strong> 70,000+ apps on AppExchange, largest enterprise cloud ecosystem</li>
+<li><strong>Trust:</strong> 99.9% uptime SLA with industry-leading security and compliance</li>
+<li><strong>Impact:</strong> $1.6T in new business revenue enabled for customers, 9.3M jobs created in the Salesforce economy by 2026</li>
+</ul>
+
+<h2>💼 Sales Cloud</h2>
+
+<p><em>Complete sales CRM that helps teams sell faster and smarter with AI, automation, and real-time insights.</em></p>
+
+<h3>Value Proposition</h3>
+
+<ul>
+<li>Close deals 28% faster with AI-powered predictions and recommendations</li>
+<li>Increase win rates by 27% with guided selling and opportunity scoring</li>
+<li>Reduce manual data entry by 50% through automation and mobile capture</li>
+<li>Get complete visibility into pipeline, forecasts, and performance in real time</li>
+</ul>
+
+<h3>Ideal Customers</h3>
+
+<p><strong>B2B companies</strong> (SMB to Enterprise) with complex sales processes, long sales cycles, or team selling</p>
+
+<p><strong>Key personas:</strong> VP Sales, Sales Operations, Revenue Operations, CRO</p>
+
+<h3>Common Use Cases</h3>
+
+<p>Territory Planning | Opportunity Management | Forecasting | Quote Generation | Partner Management</p>
+
+<h2>🎧 Service Cloud</h2>
+
+<p><em>Complete customer service platform that helps teams deliver fast, personalized support across every channel with AI.</em></p>
+
+<h3>Value Proposition</h3>
+
+<ul>
+<li>Resolve cases 31% faster with Einstein AI case classification and routing</li>
+<li>Increase customer satisfaction by 25% with omnichannel support</li>
+<li>Deflect 30% of cases to self-service with AI-powered chatbots and knowledge bases</li>
+<li>Empower agents with 360° customer view and recommended next-best actions</li>
+</ul>
+
+<h3>Ideal Customers</h3>
+
+<p><strong>B2C companies</strong> with high support volumes across digital channels and <strong>B2B companies</strong> managing technical support and customer success</p>
+
+<p><strong>Industries:</strong> Retail, financial services, healthcare, telecom, technology</p>
+
+<p><strong>Key personas:</strong> VP Customer Service, Head of Customer Success, COO, CX Leader</p>
+
+<h2>📧 Marketing Cloud</h2>
+
+<p><em>Complete digital marketing platform that helps marketers create personalized, cross-channel customer journeys powered by AI and data.</em></p>
+
+<h3>Value Proposition</h3>
+
+<ul>
+<li>Increase email engagement by 27% with AI-powered optimization</li>
+<li>Boost conversion rates by 33% through personalized journeys</li>
+<li>Unify customer data from every source for a single view</li>
+<li>Scale marketing automation across email, mobile, social, advertising, and web</li>
+</ul>
+
+<h3>Ideal Customers</h3>
+
+<p><strong>B2C marketers</strong> in retail, travel, hospitality, media, and consumer goods, plus <strong>B2B marketers</strong> with complex nurture campaigns</p>
+
+<p><strong>Key personas:</strong> CMO, VP Marketing, Marketing Operations, Digital Marketing Director</p>
+
+<h2>👥 Customer Profiles</h2>
+
+<h3>B2B / Enterprise</h3>
+
+<p><strong>Who they are:</strong> Mid-market to enterprise companies (500-50,000+ employees) selling to other businesses with complex sales processes, multiple stakeholders, and longer sales cycles.</p>
+
+<p><strong>Industries:</strong> Technology (SaaS), manufacturing, financial services, healthcare, professional services, telecommunications</p>
+
+<p><strong>Key Challenges:</strong></p>
+
+<ul>
+<li>Disconnected systems creating silos between sales, service, and marketing</li>
+<li>Manual processes slowing down revenue teams</li>
+<li>Lack of visibility into customer interactions and pipeline</li>
+<li>Difficulty scaling operations while maintaining personalization</li>
+<li>Data quality and governance concerns</li>
+</ul>
+
+<p><strong>Why They Choose Salesforce:</strong> Proven at scale (trusted by 90% of Fortune 500), complete platform eliminating point solutions, enterprise-grade security and compliance, and ecosystem of 150,000+ Trailblazers.</p>
+
+<h3>B2C / Consumer-Facing</h3>
+
+<p><strong>Who they are:</strong> Retail, e-commerce, hospitality, travel, media companies selling directly to consumers with high transaction volumes and digital-first experiences.</p>
+
+<p><strong>Industries:</strong> Retail, e-commerce, consumer goods, travel & hospitality, media & entertainment, telecommunications</p>
+
+<p><strong>Key Challenges:</strong></p>
+
+<ul>
+<li>Meeting rising customer expectations for personalization</li>
+<li>Managing high-volume support across digital channels</li>
+<li>Unifying online and offline customer experiences</li>
+<li>Competing on customer experience, not just price</li>
+<li>Understanding the complete customer journey</li>
+</ul>
+
+<h3>Growth-Stage / Scale-Ups</h3>
+
+<p><strong>Who they are:</strong> Fast-growing companies (50-500 employees) scaling from founder-led sales/service to structured go-to-market teams.</p>
+
+<p><strong>Industries:</strong> SaaS, technology, fintech, health tech, emerging sectors</p>
+
+<p><strong>Key Challenges:</strong></p>
+
+<ul>
+<li>Outgrowing spreadsheets and point solutions</li>
+<li>Rapid headcount growth requiring scalable systems</li>
+<li>Need for real-time visibility for leadership</li>
+<li>Limited IT resources and budget constraints</li>
+<li>Preparing for next funding round or IPO</li>
+</ul>
+
+<h2>⚡ Why Now / Compelling Events</h2>
+
+<p>Companies typically adopt Salesforce when facing one or more of these triggers:</p>
+
+<h3>Revenue-Driven</h3>
+
+<ul>
+<li><strong>Scaling go-to-market:</strong> Rapid growth, new product launches, geographic expansion requiring scalable systems</li>
+<li><strong>Pipeline visibility:</strong> Leadership lacks real-time insight into sales pipeline, forecasts, and team performance</li>
+<li><strong>Win rate decline:</strong> Competitors winning deals due to slower, less personalized sales experiences</li>
+<li><strong>Expansion challenges:</strong> Entering new markets, launching new products, or acquiring companies</li>
+</ul>
+
+<h3>Customer Experience-Driven</h3>
+
+<ul>
+<li><strong>Rising churn:</strong> Customer attrition increasing due to poor service experiences</li>
+<li><strong>Digital transformation:</strong> Need to meet customer expectations for self-service and omnichannel support</li>
+<li><strong>Operational silos:</strong> Marketing, sales, and service teams working in disconnected systems</li>
+</ul>
+
+<h3>Technology-Driven</h3>
+
+<ul>
+<li><strong>Legacy system limitations:</strong> Homegrown or legacy CRM can't scale, lacks modern capabilities</li>
+<li><strong>Integration pain:</strong> Data trapped in disconnected point solutions</li>
+<li><strong>Security and compliance:</strong> Need enterprise-grade security, data governance, and regulatory compliance</li>
+</ul>
+
+<blockquote>
+<p><strong>Competitive Landscape:</strong> Main competitors include Microsoft Dynamics 365, SAP, Oracle, HubSpot (SMB), and Adobe (marketing). Salesforce differentiation: #1 market position, complete platform (not point solutions), Einstein AI across every app, largest ecosystem (AppExchange, Trailhead), proven at scale with enterprise security and trust.</p>
+</blockquote>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Toolbar -->
+    <div class="edit-toolbar">
+        <div class="toolbar-title">✏️ Editing Tips</div>
+        <div class="toolbar-tip">
+            • Type <strong>## Header</strong> for new sections<br>
+            • Type <strong>### Subheader</strong> for subsections<br>
+            • New headers auto-appear in left nav<br>
+            • Use <strong>**bold**</strong> and <em>*italic*</em><br>
+            • Press Enter twice for new paragraphs
+        </div>
+        <div class="toolbar-shortcuts">
+            <strong>Shortcuts:</strong> Cmd/Ctrl+S to save, Esc to cancel
+        </div>
+    </div>
+
+    <script>
+        let originalContent = '';
+        let isEditMode = false;
+
+        function getIconForSection(text) {
+            const lower = text.toLowerCase();
+            if (lower.includes('overview') || lower.includes('company')) return '🏢';
+            if (lower.includes('achievement')) return '🏆';
+            if (lower.includes('sales')) return '💼';
+            if (lower.includes('service')) return '🎧';
+            if (lower.includes('marketing')) return '📧';
+            if (lower.includes('commerce')) return '🛒';
+            if (lower.includes('slack')) return '💬';
+            if (lower.includes('tableau')) return '📊';
+            if (lower.includes('mulesoft')) return '🔌';
+            if (lower.includes('data')) return '☁️';
+            if (lower.includes('platform')) return '⚙️';
+            if (lower.includes('customer') || lower.includes('profile')) return '👥';
+            if (lower.includes('why')) return '⚡';
+            return '📄';
+        }
+
+        function generateId(text) {
+            // Create URL-friendly ID from header text
+            return text
+                .toLowerCase()
+                .replace(/[^\w\s-]/g, '') // Remove special chars except spaces and dashes
+                .replace(/\s+/g, '-')      // Replace spaces with dashes
+                .replace(/-+/g, '-')        // Replace multiple dashes with single dash
+                .trim();
+        }
+
+        function addIdsToHeaders() {
+            const content = document.getElementById('editableContent');
+            const headers = content.querySelectorAll('h2');
+
+            headers.forEach(header => {
+                if (!header.id) {
+                    // Remove emoji from text for ID generation
+                    const text = header.textContent.trim().replace(/^[\u{1F300}-\u{1F9FF}]\s*/u, '');
+                    const id = generateId(text);
+                    header.id = id;
+                }
+            });
+        }
+
+        function buildNavigation() {
+            const content = document.getElementById('editableContent');
+            const nav = document.getElementById('navigationMenu');
+
+            // Add IDs to headers that don't have them
+            addIdsToHeaders();
+
+            // Find all H2 headers
+            const headers = content.querySelectorAll('h2');
+
+            if (headers.length === 0) {
+                nav.innerHTML = '<div class="nav-section"><div class="nav-section-title">No sections yet</div></div>';
+                return;
+            }
+
+            // Build navigation
+            let navHTML = '<div class="nav-section">';
+
+            headers.forEach((header, index) => {
+                const id = header.id;
+                // Remove emoji from display text
+                const text = header.textContent.trim().replace(/^[\u{1F300}-\u{1F9FF}]\s*/u, '');
+                const icon = getIconForSection(text);
+
+                navHTML += `<div class="nav-item ${index === 0 ? 'active' : ''}" data-target="${id}" onclick="scrollToSection('${id}')">
+                    <span class="icon">${icon}</span>
+                    ${text}
+                </div>`;
+            });
+
+            navHTML += '</div>';
+            nav.innerHTML = navHTML;
+        }
+
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+
+            if (!section) {
+                console.error('Section not found:', sectionId);
+                return;
+            }
+
+            // Simply use scrollIntoView
+            section.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            const navItem = document.querySelector(`.nav-item[data-target="${sectionId}"]`);
+            if (navItem) {
+                navItem.classList.add('active');
+            }
+        }
+
+        function toggleEditMode() {
+            isEditMode = true;
+            document.body.classList.add('edit-mode');
+
+            const content = document.getElementById('editableContent');
+
+            // Save original content
+            originalContent = content.innerHTML;
+
+            // Enable editing
+            content.setAttribute('contenteditable', 'true');
+            content.focus();
+
+            // Update UI
+            document.getElementById('editBtn').classList.add('hidden');
+            document.getElementById('saveBtn').classList.remove('hidden');
+            document.getElementById('cancelBtn').classList.remove('hidden');
+
+            const sidebarInfo = document.getElementById('sidebarInfo');
+            sidebarInfo.classList.add('edit-mode-active');
+            sidebarInfo.innerHTML = '✏️ <strong>Edit Mode Active</strong><br>Type <strong>## Header</strong> to create new sections. They will appear in the left navigation when you save.';
+        }
+
+        function parseMarkdown(html) {
+            let text = html;
+
+            // Handle contenteditable's <div> tags - convert them to line breaks for processing
+            text = text.replace(/<div>/gi, '\n');
+            text = text.replace(/<\/div>/gi, '');
+            text = text.replace(/<br\s*\/?>/gi, '\n');
+
+            // Split into lines for line-by-line processing
+            let lines = text.split('\n');
+            let result = [];
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+
+                if (!line) {
+                    result.push('');
+                    continue;
+                }
+
+                // Check for headers (must be at start of line)
+                if (line.startsWith('####')) {
+                    line = '<h4>' + line.substring(4).trim() + '</h4>';
+                } else if (line.startsWith('###')) {
+                    line = '<h3>' + line.substring(3).trim() + '</h3>';
+                } else if (line.startsWith('##')) {
+                    line = '<h2>' + line.substring(2).trim() + '</h2>';
+                } else {
+                    // Not a header, wrap in paragraph if it's not already HTML
+                    if (!line.startsWith('<') && line.length > 0) {
+                        line = '<p>' + line + '</p>';
+                    }
+                }
+
+                result.push(line);
+            }
+
+            text = result.join('\n');
+
+            // Now handle inline markdown
+            // Bold: **text** or __text__
+            text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            text = text.replace(/__(.+?)__/g, '<strong>$1</strong>');
+
+            // Italic: *text* or _text_ (but not if already in strong tags)
+            text = text.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<em>$1</em>');
+            text = text.replace(/(?<!_)_([^_]+?)_(?!_)/g, '<em>$1</em>');
+
+            // Blockquote: > text
+            text = text.replace(/^>\s*(.+)$/gm, '<blockquote><p>$1</p></blockquote>');
+
+            // Lists - find lines starting with - or * and wrap in <ul>
+            text = text.replace(/(?:^|\n)((?:[*-]\s+.+(?:\n|$))+)/g, function(match) {
+                let items = match.trim().split('\n').map(line => {
+                    return '<li>' + line.replace(/^[*-]\s+/, '') + '</li>';
+                }).join('');
+                return '\n<ul>' + items + '</ul>\n';
+            });
+
+            // Numbered lists
+            text = text.replace(/(?:^|\n)((?:\d+\.\s+.+(?:\n|$))+)/g, function(match) {
+                let items = match.trim().split('\n').map(line => {
+                    return '<li>' + line.replace(/^\d+\.\s+/, '') + '</li>';
+                }).join('');
+                return '\n<ol>' + items + '</ol>\n';
+            });
+
+            // Clean up extra whitespace
+            text = text.replace(/\n\n+/g, '\n\n');
+            text = text.replace(/<\/p>\s*<p>/g, '</p>\n<p>');
+
+            return text;
+        }
+
+        function saveChanges() {
+            isEditMode = false;
+            document.body.classList.remove('edit-mode');
+
+            const content = document.getElementById('editableContent');
+
+            // Parse markdown syntax before saving
+            const parsedContent = parseMarkdown(content.innerHTML);
+            content.innerHTML = parsedContent;
+
+            // Disable editing
+            content.setAttribute('contenteditable', 'false');
+
+            // Clear original content (changes are now saved)
+            originalContent = '';
+
+            // Rebuild navigation based on new content
+            buildNavigation();
+
+            // Update UI
+            document.getElementById('editBtn').classList.remove('hidden');
+            document.getElementById('saveBtn').classList.add('hidden');
+            document.getElementById('cancelBtn').classList.add('hidden');
+
+            const sidebarInfo = document.getElementById('sidebarInfo');
+            sidebarInfo.classList.remove('edit-mode-active');
+            sidebarInfo.innerHTML = '💡 Click <strong>Edit</strong> to modify content. Type <strong>## Header Name</strong> to create new sections that appear in navigation.';
+
+            // Show success message
+            showToast('✅ Changes saved! Navigation updated.');
+        }
+
+        function cancelEdit() {
+            isEditMode = false;
+            document.body.classList.remove('edit-mode');
+
+            const content = document.getElementById('editableContent');
+
+            // Restore original content
+            content.innerHTML = originalContent;
+            content.setAttribute('contenteditable', 'false');
+
+            originalContent = '';
+
+            // Update UI
+            document.getElementById('editBtn').classList.remove('hidden');
+            document.getElementById('saveBtn').classList.add('hidden');
+            document.getElementById('cancelBtn').classList.add('hidden');
+
+            const sidebarInfo = document.getElementById('sidebarInfo');
+            sidebarInfo.classList.remove('edit-mode-active');
+            sidebarInfo.innerHTML = '💡 Click <strong>Edit</strong> to modify content. Type <strong>## Header Name</strong> to create new sections that appear in navigation.';
+
+            showToast('Changes cancelled');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #111827;
+                color: white;
+                padding: 16px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: 500;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Add CSS animation for toast
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(400px); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(400px); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Handle keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.metaKey || e.ctrlKey) {
+                if (e.key === 's') {
+                    e.preventDefault();
+                    if (isEditMode) {
+                        saveChanges();
+                    }
+                } else if (e.key === 'e') {
+                    e.preventDefault();
+                    if (!isEditMode) {
+                        toggleEditMode();
+                    }
+                }
+            }
+            if (e.key === 'Escape' && isEditMode) {
+                cancelEdit();
+            }
+        });
+
+        // Update active nav on scroll
+        const mainContent = document.querySelector('.main-content');
+
+        mainContent.addEventListener('scroll', () => {
+            if (isEditMode) return;
+
+            const headers = document.querySelectorAll('#editableContent h2');
+            const mainContentRect = mainContent.getBoundingClientRect();
+            let current = '';
+
+            headers.forEach(header => {
+                const headerRect = header.getBoundingClientRect();
+                const headerTop = headerRect.top - mainContentRect.top;
+
+                if (headerTop <= 200 && headerTop >= -200) {
+                    current = header.id;
+                }
+            });
+
+            if (current) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                    if (item.getAttribute('data-target') === current) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+        });
+
+        // Initialize navigation on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            buildNavigation();
+        });
+    </script>
+</body>
+</html>
